@@ -547,16 +547,16 @@
     // ยามแรกของวันเป็นของดาวประจำวัน แล้วเดินตามลำดับ
     const YAM_DAY = [1, 6, 4, 2, 7, 5, 3], YAM_NIGHT = [1, 5, 2, 6, 3, 7, 4];
     const YAM_NAME = {
-      day: { 1: "สุริยะ", 2: "จันเทา", 3: "ภุมมะ", 4: "พุธะ", 5: "ครู", 6: "ศุกระ", 7: "เสารี" },
+      day: { 1: "สุริชะ", 2: "จันเทา", 3: "ภุมมะ", 4: "พุธะ", 5: "ครู", 6: "ศุกระ", 7: "เสารี" },
       night: { 1: "รวิ", 2: "ศศิ", 3: "ภุมโม", 4: "พุโธ", 5: "ชีโว", 6: "ศุกโร", 7: "โสโร" }
     };
     const YAM_STAR = { 1: "อาทิตย์", 2: "จันทร์", 3: "อังคาร", 4: "พุธ", 5: "พฤหัสบดี", 6: "ศุกร์", 7: "เสาร์" };
-    const GOOD_STARS = [2, 4, 5, 6]; // ศุภเคราะห์
+    const GOOD_STARS = [2, 4, 5, 6]; // ศุภเคราะห์ (เกณฑ์แบบย่อ บางตำราดูตามเรื่องที่ถามด้วย)
 
     // dow: 0 = อาทิตย์, slot: 0-15 นับจาก ๐๖.๐๐ น.
     function yamAt(dow, slot) {
       const night = slot >= 8, seq = night ? YAM_NIGHT : YAM_DAY;
-      const first = night ? ((dow + 4) % 7) + 1 : dow + 1;
+      const first = dow + 1; // ทั้งกลางวันและกลางคืนเริ่มที่เลขวันนั้นเอง
       const star = seq[(seq.indexOf(first) + slot % 8) % 7];
       const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`;
       const start = 360 + slot * 90;
@@ -572,17 +572,33 @@
     const goodDayYams = dow => [0, 1, 2, 3, 4, 5, 6, 7].map(i => yamAt(dow, i)).filter(y => y.good)
       .map(y => `${y.time} (ยาม${y.name} ดาว${YAM_STAR[y.star]})`).join('<br>');
 
+    // ยามอุบากอง (วัน + เวลา): กลางวัน/กลางคืนแบ่งอย่างละ ๕ ช่วง ช่วงละ ๒ ชม. ๒๔ นาที ใช้แถวเดียวกัน
+    const UBAKONG = ['0000', 'X', '-', '00', '0'];
+    const UBAKONG_TEXT = {
+      '0000': '🟢 ดีที่สุด (สี่ศูนย์)', '00': '🟢 ดี (สองศูนย์)', '-': '⚪ ไปได้ (ปลอดศูนย์)',
+      '0': '🟠 อย่าเพิ่งไป (ศูนย์เดียว)', 'X': '🔴 เลี่ยงการเดินทาง (กากบาท)'
+    };
+    // dow: 0 = อาทิตย์, p: 0-4
+    const ubakongAt = (dow, p) => UBAKONG[(p - dow + 10) % 5];
+    function ubakongList(dow, night, nowMins = -1) {
+      const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`;
+      return [0, 1, 2, 3, 4].map(p => {
+        const start = (night ? 1080 : 360) + p * 144, isNow = nowMins >= start && nowMins < start + 144;
+        return `${clock(start)} – ${clock(start + 144)} น. ${UBAKONG_TEXT[ubakongAt(dow, p)]}${isNow ? ' <b class="text-amber-300">← ตอนนี้</b>' : ''}`;
+      }).join('<br>');
+    }
+
     // ตารางเลขศาสตร์อักษรไทย (Thai Name Gematria Table)
     const THAI_CHAR_VALUES = Object.fromEntries([
       'กดถทภฤาำุ่',
       'ขชงบปเแู้',
-      'ฆฑฒต๋',
+      'ฃฅฆฑฒต๋',
       'คธรญษโะัิ',
       'ฉฌณนมหฎฬฮึ',
       'จลวอใ',
       'ศสซีื๊',
       'ยผฝพฟ็',
-      'ฏฐไ์'
+      'ฏฐไ์ฦ'
     ].flatMap((chars, i) => [...chars].map(c => [c, i + 1])));
 
     // ระบบจำบริบทสนทนา (Conversational Memory)
@@ -903,11 +919,12 @@
     function getRealTimeCelestialState() {
       const now = new Date();
       const thaiDays = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
-      const currentDay = thaiDays[now.getDay()];
       const hour = now.getHours();
       const min = String(now.getMinutes()).padStart(2, '0');
 
       const yam = currentYamInfo(now);
+      // หลังเที่ยงคืนถึง ๐๖.๐๐ น. ยังนับเป็นคืนของวันก่อนหน้า
+      const currentDay = (hour < 6 || hour >= 18 ? 'คืนวัน' : 'วัน') + thaiDays[yam.dow];
       const currentYam = `ยาม${yam.name} (ดาว${YAM_STAR[yam.star]}${yam.good ? ' ศุภเคราะห์' : ' บาปเคราะห์'})`;
 
       const lunar = getLunarDay(now);
@@ -1161,7 +1178,20 @@
       let replyContent = "";
 
       // ๑. ตรวจสอบบริบทต่อเนื่อง (Conversational Memory Logic)
-      if (chatMemory.lastTopic === 'lottery' && (q.includes('ที่ไหน') || q.includes('แผงไหน') || q.includes('ตรงไหน') || q.includes('กับใคร'))) {
+      if (q.includes('เดินทาง') || q.includes('อุบากอง') || q.includes('ออกรถ') || q.includes('ออกจากบ้าน') || (chatMemory.lastTopic === 'travel' && q.includes('พรุ่งนี้'))) {
+        chatMemory.lastTopic = 'travel';
+        const now = new Date(), tomorrow = q.includes('พรุ่งนี้');
+        const mins = now.getHours() * 60 + now.getMinutes();
+        const night = !tomorrow && (mins < 360 || mins >= 1080);
+        const dow = tomorrow ? (now.getDay() + 1) % 7 : currentYamInfo(now).dow;
+        const dayName = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"][dow];
+        replyTitle = `ยามอุบากอง${tomorrow ? 'พรุ่งนี้' : ''} ${night ? 'คืน' : ''}วัน${dayName}`;
+        replyContent = `
+          ${ubakongList(dow, night, tomorrow ? -1 : (mins < 360 ? mins + 1440 : mins))}<br><br>
+          <span class="text-slate-400 text-xs">ยามอุบากองใช้ดูเวลาออกเดินทางเป็นหลัก และอาจไม่ตรงกับยามอัฐกาล เพราะเป็นคนละตำรา ใช้วิธีดูจากวันและเวลา ตามตารางที่เผยแพร่ทั่วไป เป็นความเชื่อ ให้ดูความพร้อมของรถ คน และสภาพทางก่อนเสมอ</span>
+        `;
+      }
+      else if (chatMemory.lastTopic === 'lottery' && (q.includes('ที่ไหน') || q.includes('แผงไหน') || q.includes('ตรงไหน') || q.includes('กับใคร'))) {
         replyTitle = `เจาะลึกพิกัดและลักษณะคนขายสลากเสริมโชค`;
         replyContent = `
           ต่อเนื่องจากเลขมหาทักษางวดนี้ที่ท่านถามถึง แม่หมอขอเจาะลึก <b>พิกัดทิศมงคล</b> ให้เจ้าค่ะ:<br><br>
@@ -1174,7 +1204,8 @@
         replyTitle = `ผูกยามอัฐกาลสำหรับวันพรุ่งนี้`;
         replyContent = `
           ยามศุภเคราะห์ช่วงกลางวันของ<b>วันพรุ่งนี้</b> ตามตำรายามอัฐกาล:<br>
-          ${goodDayYams((new Date().getDay() + 1) % 7)}<br><br>
+          ${goodDayYams((new Date().getDay() + 1) % 7)}<br>
+          <span class="text-slate-400 text-xs">ใช้เกณฑ์ศุภเคราะห์แบบย่อ บางตำราดูตามเรื่องที่ถามด้วย</span><br><br>
           เลขประจำไพ่ยังเป็น <b>${numCalc.single}</b> และ <b>${numCalc.pairs}</b> เจ้าค่ะ (เพื่อความบันเทิง ไม่ได้เพิ่มโอกาสถูกรางวัล)
         `;
       }
@@ -1225,7 +1256,8 @@
         replyContent = `
           แม่หมอผูกดวงของคนวัน<b>${day}</b> เข้ากับ <b>ศาสตร์ยามอัฐกาลโบราณ</b> ให้แล้วเจ้าค่ะ:<br><br>
           ⏰ <b>ยามศุภเคราะห์ช่วงกลางวันของวันนี้:</b><br>
-          ${goodDayYams(currentYamInfo(new Date()).dow)}<br><br>
+          ${goodDayYams(new Date().getDay())}<br>
+          <span class="text-slate-400 text-xs">ใช้เกณฑ์ศุภเคราะห์แบบย่อ บางตำราดูตามเรื่องที่ถามด้วย</span><br><br>
           📅 <b>วันที่และจังหวะมงคล:</b><br>
           • <b>วันมงคลเสริมโชค:</b> ควรเลือกทำใน <b>วัน${friendDay}</b> (คู่มิตร)<br>
           • <b>วันกาลกิณีที่ควรเลี่ยง:</b> <b>วัน${kaliDay}</b> (ตามทักษา)<br>
@@ -1438,8 +1470,9 @@
 
     function renderChatChips() {
       const next = chatMemory.lastTopic === 'lottery' ? ['พรุ่งนี้ฤกษ์กี่โมง', 'งานจะสำเร็จไหม']
-        : chatMemory.lastTopic === 'timing' ? ['งานจะสำเร็จไหม', 'ความรักเป็นยังไง']
-        : ['วันนี้ฤกษ์ดีกี่โมง', 'งานจะสำเร็จไหม', 'ความรักเป็นยังไง'];
+        : chatMemory.lastTopic === 'timing' ? ['เดินทางกี่โมงดี', 'งานจะสำเร็จไหม', 'ความรักเป็นยังไง']
+        : chatMemory.lastTopic === 'travel' ? ['พรุ่งนี้เดินทางกี่โมงดี', 'วันนี้ฤกษ์ดีกี่โมง']
+        : ['วันนี้ฤกษ์ดีกี่โมง', 'เดินทางกี่โมงดี', 'งานจะสำเร็จไหม', 'ความรักเป็นยังไง'];
       byId('chatChips').innerHTML = next.map(q => chipHtml(q)).join('')
         + (byId('chatHistory').children.length > 1 ? chipHtml('↶ ลบคำถามล่าสุด', 'data-undo="1"') : '');
     }
