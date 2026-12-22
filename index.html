@@ -2,14 +2,20 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>สยามเทวาพยากรณ์ | ไพ่เทวศาสตร์สยามมหาจักร ๖๔ ใบ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="สยามเทวา">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#060b14">
   
   <!-- Google Fonts & Tailwind CDN -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Krub:wght@300;400;500;600;700&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="fonts/fonts.css">
+  <script async src="https://cdn.tailwindcss.com"></script>
 
   <style>
     :root {
@@ -111,6 +117,8 @@
     ::-webkit-scrollbar-thumb { background: #8c6d1f; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
   </style>
+<!-- สำเนา Tailwind สำหรับออฟไลน์ (คลาสใหม่ที่เพิ่มทีหลังจะใช้ตัวออนไลน์ด้านบน) -->
+<link rel="stylesheet" href="tailwind.css">
 </head>
 <body class="flex flex-col min-h-screen text-slate-100">
 
@@ -411,7 +419,7 @@
 
   </main>
 
-  <footer class="text-center text-[11px] text-slate-400 px-4 py-4">จัดทำเพื่อความบันเทิงและเป็นแนวทางทางใจเท่านั้น ไม่ควรใช้แทนคำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน</footer>
+  <footer class="text-center text-[11px] text-slate-400 px-4 py-4"><button type="button" data-install hidden class="block mx-auto mb-3 min-h-[44px] px-5 rounded-full border border-amber-500/50 text-amber-200 text-sm">📲 ติดตั้งแอป</button>จัดทำเพื่อความบันเทิงและเป็นแนวทางทางใจเท่านั้น ไม่ควรใช้แทนคำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน</footer>
 
   <!-- ================= CARD DETAIL MODAL ================= -->
   <div id="cardDetailModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
@@ -1504,5 +1512,6 @@
       document.getElementById('cardDetailModal').classList.add('hidden');
     }
   </script>
+<script src="pwa.js" data-name="สยามเทวา" data-ios-note="แอปที่ติดตั้งเก็บข้อมูลแยกจากเบราว์เซอร์ จึงต้องเลือกวันเกิดใหม่หนึ่งครั้ง"></script>
 </body>
 </html>
