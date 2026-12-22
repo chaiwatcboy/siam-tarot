@@ -141,7 +141,7 @@
         <div class="text-center mb-6">
           <span class="text-xs uppercase tracking-widest text-amber-400/80 font-semibold">เทวลิขิตแห่งดวงชะตา</span>
           <h2 class="text-xl sm:text-2xl font-bold mt-1 gold-gradient-text">ตั้งจิตอธิษฐานรับการพยากรณ์</h2>
-          <p class="text-xs sm:text-sm text-slate-400 mt-2">ผูกดวงชะตากับทักษาพยากรณ์ เลขศาสตร์ชื่อ ยามอุบากอง และดาวจรวินาทีจริง</p>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2">ผูกดวงชะตากับทักษาพยากรณ์ เลขศาสตร์ชื่อ ยามอัฐกาล และดาวจรวินาทีจริง</p>
         </div>
 
         <div class="space-y-4">
@@ -335,14 +335,14 @@
         <div id="drawnCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         </div>
 
-        <!-- กล่องคำทำนาย & แชตแม่หมอ (ระบบคำนวณยามอุบากองและตัวเลขมหาทักษาจริง) -->
+        <!-- กล่องคำทำนาย & แชตแม่หมอ (ระบบคำนวณยามอัฐกาลและตัวเลขมหาทักษาจริง) -->
         <div class="bg-slate-900/90 border border-amber-500/40 rounded-2xl p-5 sm:p-7 shadow-2xl space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
             <div class="flex items-center space-x-2">
               <span class="text-2xl">👑</span>
               <div>
                 <h3 class="font-bold text-base sm:text-lg text-amber-200">พระญาณทัศนะแม่หมอสยามเทวาพยากรณ์</h3>
-                <p class="text-xs text-slate-400">วิเคราะห์เจาะลึก ๕ มิติ บูรณาการเลขศาสตร์ ยามอุบากอง และเคมีคู่ไพ่</p>
+                <p class="text-xs text-slate-400">วิเคราะห์เจาะลึก ๕ มิติ บูรณาการเลขศาสตร์ ยามอัฐกาล และเคมีคู่ไพ่</p>
               </div>
             </div>
             <button id="askAiBtn" onclick="requestAiDeepDive()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 text-slate-950 font-bold text-xs sm:text-sm hover:brightness-110 shadow-md transition flex items-center justify-center space-x-1.5">
@@ -363,7 +363,7 @@
 
             <div id="chatHistory" class="space-y-3 max-h-80 overflow-y-auto p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs">
               <div class="text-amber-300/80 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20">
-                🪷 <b>แม่หมอสยามเทวา:</b> "ดวงจิตของท่านปรากฏต่อหน้าไพ่แล้ว มีสิ่งใดที่ข้องใจลึกๆ เรื่องตัวเลข ฤกษ์ยามอุบากอง โชคลาภ หรือความรัก พิมพ์ถามมาได้ตรงๆ เลยนะเจ้าคะ"
+                🪷 <b>แม่หมอสยามเทวา:</b> "ดวงจิตของท่านปรากฏต่อหน้าไพ่แล้ว มีสิ่งใดที่ข้องใจลึกๆ เรื่องตัวเลข ฤกษ์ยามอัฐกาล โชคลาภ หรือความรัก พิมพ์ถามมาได้ตรงๆ เลยนะเจ้าคะ"
               </div>
             </div>
 
@@ -534,38 +534,59 @@
     ];
 
     // ข้อมูลกำลังวันมหาทักษา (Vedic Power Number)
+    // กำลังวัน, คู่มิตร, คู่ศัตรู และกาลกิณีตามทักษา (ภูมิที่ ๘ นับจากวันเกิด)
     const DAY_POWER = {
-      "อาทิตย์": { power: 6, enemyDay: "อังคาร", friendDay: "พฤหัสบดี" },
-      "จันทร์": { power: 15, enemyDay: "พฤหัสบดี", friendDay: "พุธกลางวัน" },
-      "อังคาร": { power: 8, enemyDay: "อาทิตย์", friendDay: "ศุกร์" },
-      "พุธกลางวัน": { power: 17, enemyDay: "เสาร์", friendDay: "จันทร์" },
-      "พุธกลางคืน": { power: 12, enemyDay: "พฤหัสบดี", friendDay: "เสาร์" },
-      "พฤหัสบดี": { power: 19, enemyDay: "จันทร์", friendDay: "อาทิตย์" },
-      "ศุกร์": { power: 21, enemyDay: "เสาร์", friendDay: "อังคาร" },
-      "เสาร์": { power: 10, enemyDay: "พุธกลางวัน", friendDay: "พุธกลางคืน" }
+      "อาทิตย์": { power: 6, friendDay: "พฤหัสบดี", enemyDay: "อังคาร", kaliDay: "ศุกร์" },
+      "จันทร์": { power: 15, friendDay: "พุธกลางวัน", enemyDay: "พฤหัสบดี", kaliDay: "อาทิตย์" },
+      "อังคาร": { power: 8, friendDay: "ศุกร์", enemyDay: "อาทิตย์", kaliDay: "จันทร์" },
+      "พุธกลางวัน": { power: 17, friendDay: "จันทร์", enemyDay: "พุธกลางคืน", kaliDay: "อังคาร" },
+      "พุธกลางคืน": { power: 12, friendDay: "เสาร์", enemyDay: "พุธกลางวัน", kaliDay: "พฤหัสบดี" },
+      "พฤหัสบดี": { power: 19, friendDay: "อาทิตย์", enemyDay: "จันทร์", kaliDay: "เสาร์" },
+      "ศุกร์": { power: 21, friendDay: "อังคาร", enemyDay: "เสาร์", kaliDay: "พุธกลางคืน" },
+      "เสาร์": { power: 10, friendDay: "พุธกลางคืน", enemyDay: "ศุกร์", kaliDay: "พุธกลางวัน" }
     };
 
-    // ศาสตร์ยามอุบากองโบราณ (Ubakong Auspicious Table)
-    const UBAKONG_SLOTS = [
-      { name: "ยามเช้าตรู่ (ยาม ๑)", time: "๐๖.๐๑ – ๐๘.๒๔ น.", grade: "ปลอดโปร่ง", detail: "ยามปลอด เดินทางแคล้วคลาด ปลอดภัยจากศัตรู" },
-      { name: "ยามสายแสงทอง (ยาม ๒)", time: "๐๘.๒๕ – ๑๐.๔๘ น.", grade: "มหาลาภ", detail: "ยามราชาโชค ลาภผลพูนทวี เหมาะแก่การเจรจาค้าขายและเสี่ยงดวง" },
-      { name: "ยามเที่ยงวัน (ยาม ๓)", time: "๑๐.๔๙ – ๑๓.๑๒ น.", grade: "กึ่งกลาง", detail: "ยามเสมอตัว เหมาะแก่การสะสางงานเก่า ไม่เหมาะกับการเริ่มต้นใหม่" },
-      { name: "ยามบ่ายคล้อย (ยาม ๔)", time: "๑๓.๑๓ – ๑๕.๓๖ น.", grade: "มหาศุภะ", detail: "ยามเพชรหลีก ชนะคู่แข่ง ชนะคดีความ มีผู้ใหญ่อุปถัมภ์" },
-      { name: "ยามเย็นอัสดง (ยาม ๕)", time: "๑๕.๓๗ – ๑๘.๐๐ น.", grade: "กาลกิณี", detail: "ยามอับแสง ห้ามลงทุนก้อนใหญ่ ระวังของสูญหายหรืออารมณ์ฉุนเฉียว" }
-    ];
+    // ยามอัฐกาล: กลางวัน/กลางคืนแบ่งอย่างละ ๘ ยาม ยามละ ๙๐ นาที เริ่ม ๐๖.๐๐ น.
+    // ยามแรกของวันเป็นของดาวประจำวัน แล้วเดินตามลำดับ
+    const YAM_DAY = [1, 6, 4, 2, 7, 5, 3], YAM_NIGHT = [1, 5, 2, 6, 3, 7, 4];
+    const YAM_NAME = {
+      day: { 1: "สุริยะ", 2: "จันเทา", 3: "ภุมมะ", 4: "พุธะ", 5: "ครู", 6: "ศุกระ", 7: "เสารี" },
+      night: { 1: "รวิ", 2: "ศศิ", 3: "ภุมโม", 4: "พุโธ", 5: "ชีโว", 6: "ศุกโร", 7: "โสโร" }
+    };
+    const YAM_STAR = { 1: "อาทิตย์", 2: "จันทร์", 3: "อังคาร", 4: "พุธ", 5: "พฤหัสบดี", 6: "ศุกร์", 7: "เสาร์" };
+    const GOOD_STARS = [2, 4, 5, 6]; // ศุภเคราะห์
+
+    // dow: 0 = อาทิตย์, slot: 0-15 นับจาก ๐๖.๐๐ น.
+    function yamAt(dow, slot) {
+      const night = slot >= 8, seq = night ? YAM_NIGHT : YAM_DAY;
+      const first = night ? ((dow + 4) % 7) + 1 : dow + 1;
+      const star = seq[(seq.indexOf(first) + slot % 8) % 7];
+      const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`;
+      const start = 360 + slot * 90;
+      return { star, good: GOOD_STARS.includes(star), name: YAM_NAME[night ? 'night' : 'day'][star],
+               time: `${clock(start)} – ${clock(start + 90)} น.` };
+    }
+    // วันทางโหราศาสตร์ไทยเปลี่ยนเวลา ๐๖.๐๐ น.
+    function currentYamInfo(now) {
+      const mins = now.getHours() * 60 + now.getMinutes() - 360;
+      const dow = mins < 0 ? (now.getDay() + 6) % 7 : now.getDay();
+      return { dow, ...yamAt(dow, Math.floor(((mins + 1440) % 1440) / 90)) };
+    }
+    const goodDayYams = dow => [0, 1, 2, 3, 4, 5, 6, 7].map(i => yamAt(dow, i)).filter(y => y.good)
+      .map(y => `${y.time} (ยาม${y.name} ดาว${YAM_STAR[y.star]})`).join('<br>');
 
     // ตารางเลขศาสตร์อักษรไทย (Thai Name Gematria Table)
-    const THAI_CHAR_VALUES = {
-      'ก': 1, 'ด': 1, 'ถ': 1, 'ท': 1, 'ภ': 1, 'ฤ': 1, 'ฤๅ': 1, 'ะ': 1, 'า': 1, 'ำ': 1, 'ุ': 1, 'ู': 1,
-      'ข': 2, 'ช': 2, 'ง': 2, 'บ': 2, 'ป': 2, 'เ': 2, 'แ': 2,
-      'ฆ': 3, 'ฑ': 3, 'ฒ': 3, 'ต': 3,
-      'ค': 4, 'ธ': 4, 'ร': 4, 'ญ': 4, 'ษ': 4, 'โ': 4, 'ใ': 4,
-      'ฉ': 5, 'ฌ': 5, 'ณ': 5, 'น': 5, 'ม': 5, 'ห': 5, 'ฎ': 5, 'ฬ': 5, 'ฮ': 5,
-      'จ': 6, 'ล': 6, 'ว': 6, 'อ': 6, 'ไ': 6,
-      'ศ': 7, 'ส': 7, 'ี': 7, 'ื': 7,
-      'ย': 8, 'พ': 8, 'ฟ': 8, 'ผ': 8, 'ฝ': 8,
-      'ฏ': 9, 'ฐ': 9, 'ิ': 9, 'ึ': 9, '่': 2, '้': 2, '๊': 3, '๋': 3, '็': 4, '์': 9
-    };
+    const THAI_CHAR_VALUES = Object.fromEntries([
+      'กดถทภฤาำุ่',
+      'ขชงบปเแู้',
+      'ฆฑฒต๋',
+      'คธรญษโะัิ',
+      'ฉฌณนมหฎฬฮึ',
+      'จลวอใ',
+      'ศสซีื๊',
+      'ยผฝพฟ็',
+      'ฏฐไ์'
+    ].flatMap((chars, i) => [...chars].map(c => [c, i + 1])));
 
     // ระบบจำบริบทสนทนา (Conversational Memory)
     let chatMemory = {
@@ -885,12 +906,8 @@
       const hour = now.getHours();
       const min = String(now.getMinutes()).padStart(2, '0');
 
-      let currentYam = "";
-      if (hour >= 6 && hour < 9) currentYam = "ยามสุริยสถิต (ยาม ๑: เริ่มต้นเบิกทางทัศนะ)";
-      else if (hour >= 9 && hour < 12) currentYam = "ยามราชาโชค (ยาม ๒: ประตูดาวเงินทองเปิดออก)";
-      else if (hour >= 12 && hour < 15) currentYam = "ยามมัธยันต์คุรุ (ยาม ๓: ยามปัญญาญาณหยั่งรู้)";
-      else if (hour >= 15 && hour < 18) currentYam = "ยามเพชรหลีก (ยาม ๔: ยามกำราบศัตรูหมู่มาร)";
-      else currentYam = "ยามราตรีลับแล (ยามราหูสมิทธิ: เร้นลับ หยั่งรู้กระแสกรรม)";
+      const yam = currentYamInfo(now);
+      const currentYam = `ยาม${yam.name} (ดาว${YAM_STAR[yam.star]}${yam.good ? ' ศุภเคราะห์' : ' บาปเคราะห์'})`;
 
       const lunar = getLunarDay(now);
       const lunarPhase = lunar.waxing
@@ -966,8 +983,8 @@
       const singleNum = (b + p + n) % 10;
       const pair1 = String((b * 2 + p) % 100).padStart(2, '0');
       const pair2 = String((card.id * p + n) % 100).padStart(2, '0');
-      const trio1 = String((card.id * 100 + b * p) % 1000).padStart(3, '7');
-      const trio2 = String((p * 111 + b + n) % 1000).padStart(3, '9');
+      const trio1 = String((card.id * 100 + b * p) % 1000).padStart(3, '0');
+      const trio2 = String((p * 111 + b + n) % 1000).padStart(3, '0');
 
       return {
         single: singleNum,
@@ -1011,7 +1028,7 @@
       // ๔. คำนวณเลขมงคล
       const numbers = calculateVedicLuckyNumbers(mainCard, day, gematria.score);
 
-      let verdictTone = isRev ? "ต้องประคองสติ ด่านทดสอบรอบด้าน โอกาสสำเร็จ ๖๐%" : "เทวดาเปิดทาง บุญเก่าหนุนนำ โอกาสสำเร็จสูง ๘๕-๙๕%";
+      let verdictTone = isRev ? "ต้องประคองสติ ด่านทดสอบรอบด้าน" : "เทวดาเปิดทาง บุญเก่าหนุนนำ มีแนวโน้มที่ดี";
       let finalPunch = isRev 
         ? `บทสรุปเรื่องนี้: <b>อย่าเพิ่งผลีผลามทุ่มหมดหน้าตัก</b> มีคลื่นใต้น้ำที่ต้องรอเวลาสะสาง ให้ยึดความจริงใจเป็นที่ตั้ง แล้วจะแคล้วคลาดปลอดภัยในที่สุด`
         : `บทสรุปเรื่องนี้: <b>เดินหน้าลุยได้เต็มกำลังตามสัจจะ</b> สิ่งที่หวังไว้ทั้งเรื่องทรัพย์และชื่อเสียง มีเกณฑ์สมปรารถนาในเร็ววัน`;
@@ -1098,7 +1115,7 @@
     }
 
     // ========================================================
-    // สมองกลแชตสดกับแม่หมอ (คำนวณยามอุบากอง + ระบบจำบริบทสนทนา)
+    // สมองกลแชตสดกับแม่หมอ (คำนวณยามอัฐกาล + ระบบจำบริบทสนทนา)
     // ========================================================
     async function sendMaeMorQuestion() {
       const inputEl = document.getElementById('maeMorInput');
@@ -1118,7 +1135,7 @@
       const loadingDiv = document.createElement('div');
       loadingDiv.id = 'maeMorLoadingBubble';
       loadingDiv.className = 'text-left my-2';
-      loadingDiv.innerHTML = `<div class="inline-block bg-slate-900 border border-slate-800 text-amber-300 px-3.5 py-2.5 rounded-xl text-xs animate-pulse">🪷 แม่หมอกำลังคำนวณยามอุบากอง ผูกกำลังวัน และเทียบตำราหลวง...</div>`;
+      loadingDiv.innerHTML = `<div class="inline-block bg-slate-900 border border-slate-800 text-amber-300 px-3.5 py-2.5 rounded-xl text-xs animate-pulse">🪷 แม่หมอกำลังคำนวณยามอัฐกาล ผูกกำลังวัน และเทียบตำราหลวง...</div>`;
       chatHistory.appendChild(loadingDiv);
       chatHistory.scrollTop = chatHistory.scrollHeight;
 
@@ -1149,10 +1166,11 @@
         `;
       }
       else if (chatMemory.lastTopic === 'lottery' && (q.includes('พรุ่งนี้') || q.includes('วันอื่น') || q.includes('ถ้าซื้อพรุ่งนี้'))) {
-        replyTitle = `ผูกยามอุบากองสำหรับวันพรุ่งนี้`;
+        replyTitle = `ผูกยามอัฐกาลสำหรับวันพรุ่งนี้`;
         replyContent = `
-          หากท่านเลื่อนไปซื้อวันพรุ่งนี้ ดวงดาวจะเคลื่อนเข้าสู่ <b>ยามเพชรหลีก (ช่วงเวลา ๑๓.๑๕ – ๑๕.๓๐ น.)</b> เจ้าค่ะ<br>
-          ถือเป็นฤกษ์มงคลระดับ <b>มหาศุภะ</b> เหมาะแก่การเสี่ยงโชคเช่นกัน โดยแนะนำให้หยิบสลากที่มีตัวเลข <b>${numCalc.single}</b> หรือลงท้ายด้วย <b>${numCalc.pairs.split(',')[0]}</b> จะมีเกณฑ์ได้โชคลาภก้อนงามติดมือเจ้าค่ะ
+          ยามศุภเคราะห์ช่วงกลางวันของ<b>วันพรุ่งนี้</b> ตามตำรายามอัฐกาล:<br>
+          ${goodDayYams((new Date().getDay() + 1) % 7)}<br><br>
+          เลขประจำไพ่ยังเป็น <b>${numCalc.single}</b> และ <b>${numCalc.pairs}</b> เจ้าค่ะ (เพื่อความบันเทิง ไม่ได้เพิ่มโอกาสถูกรางวัล)
         `;
       }
 
@@ -1171,7 +1189,7 @@
           `;
         } else if (isRev) {
           winVerdict = `
-            แม่หมอต้องบอกความจริงตามหน้าไพ่กลับหัวว่า <b>"งวดนี้ให้เพลาการเสี่ยงโชคลงก่อนเจ้าค่ะ"</b> วาสนาเรื่องลาภลอยเปิดเพียง ๓๕% มีเกณฑ์ 'เฉียดไปแต้มเดียว' หรือถูกเลขสลับตำแหน่ง ซื้อมากจะเสียเงินเปล่า ให้เน้นตั้งใจทำงานประจำจะออกดอกผลคุ้มกว่า
+            แม่หมอต้องบอกความจริงตามหน้าไพ่กลับหัวว่า <b>"งวดนี้ให้เพลาการเสี่ยงโชคลงก่อนเจ้าค่ะ"</b> ซื้อมากจะเสียเงินเปล่า ให้เน้นตั้งใจทำงานประจำจะออกดอกผลคุ้มกว่า
           `;
         } else {
           winVerdict = `
@@ -1189,24 +1207,24 @@
         `;
       }
 
-      // ๓. หมวดถามเรื่องเวลา / ยามอุบากอง / วันที่เท่าไหร่ / กี่โมง / ซื้อตอนไหน
+      // ๓. หมวดถามเรื่องเวลา / ยามอัฐกาล / วันที่เท่าไหร่ / กี่โมง / ซื้อตอนไหน
       else if (q.includes('กี่โมง') || q.includes('วันที่เท่าไหร่') || q.includes('ตอนไหน') || q.includes('เวลาไหน') || q.includes('วันไหน') || q.includes('เมื่อไหร่') || q.includes('ช่วงไหน') || q.includes('ฤกษ์')) {
         chatMemory.lastTopic = 'timing';
 
-        replyTitle = `คำนวณฤกษ์ยามอุบากองและวันมหามงคล`;
+        replyTitle = `คำนวณฤกษ์ยามอัฐกาลและวันมหามงคล`;
 
-        let bestSlot = (mainCard.element === 'ไฟ' || mainCard.element === 'ทอง') ? UBAKONG_SLOTS[1] : UBAKONG_SLOTS[3];
         let friendDay = DAY_POWER[day]?.friendDay || "พฤหัสบดี";
         let enemyDay = DAY_POWER[day]?.enemyDay || "อังคาร";
+        let kaliDay = DAY_POWER[day]?.kaliDay || "ศุกร์";
 
         replyContent = `
-          แม่หมอผูกดวงของคนวัน<b>${day}</b> เข้ากับ <b>ศาสตร์ยามอุบากองโบราณ</b> ให้แล้วเจ้าค่ะ:<br><br>
-          ⏰ <b>ฤกษ์เวลาทองที่ควรซื้อ/ทำการมงคล:</b><br>
-          ตรงกับ <b>${bestSlot.name}: เวลา ${bestSlot.time}</b><br>
-          <i>(เป็นยาม${bestSlot.grade} — ${bestSlot.detail})</i><br><br>
+          แม่หมอผูกดวงของคนวัน<b>${day}</b> เข้ากับ <b>ศาสตร์ยามอัฐกาลโบราณ</b> ให้แล้วเจ้าค่ะ:<br><br>
+          ⏰ <b>ยามศุภเคราะห์ช่วงกลางวันของวันนี้:</b><br>
+          ${goodDayYams(currentYamInfo(new Date()).dow)}<br><br>
           📅 <b>วันที่และจังหวะมงคล:</b><br>
-          • <b>วันมงคลเสริมโชค:</b> ควรเลือกทำใน <b>วัน${friendDay}</b> หรือวันข้างขึ้น (ขึ้น ๑ ถึง ๑๕ ค่ำ)<br>
-          • <b>วันกาลกิณีที่ควรเลี่ยง:</b> ห้ามทำการสำคัญใน <b>วัน${enemyDay}</b> เด็ดขาด<br><br>
+          • <b>วันมงคลเสริมโชค:</b> ควรเลือกทำใน <b>วัน${friendDay}</b> (คู่มิตร)<br>
+          • <b>วันกาลกิณีที่ควรเลี่ยง:</b> <b>วัน${kaliDay}</b> (ตามทักษา)<br>
+          • <b>วันคู่ศัตรู:</b> <b>วัน${enemyDay}</b><br><br>
           👔 <b>เคล็ดเสริมสง่าราศี:</b> ในวันที่ไปเสี่ยงโชคหรือเจรจา ให้สวมใส่เสื้อผ้าโทน <b>${mainCard.luckyColor}</b> จะดึงดูดพลังเทวบารมีของ <i>${mainCard.name}</i> เข้ามาคุ้มครองเปิดทางรวยเจ้าค่ะ
         `;
       }
@@ -1227,8 +1245,8 @@
 
         replyTitle = `ชี้ชัดเกณฑ์ความสำเร็จและชัยชนะ`;
         replyContent = isRev
-          ? `เรื่องนี้ <b>มีโอกาสสำเร็จประมาณ ๖๐% แต่ต้องเหนื่อยกว่าที่คิดสองเท่า</b> ระวังความผิดพลาดจากเรื่องเอกสารหรือคำพูดตนเอง มีคนคอยจับจ้องอยู่ จงรอบคอบอย่าไว้ใจใครเกินร้อย`
-          : `แม่หมอฟันธงว่า <b>มีเกณฑ์ผ่านและสำเร็จสูงถึง ๘๕-๙๕%</b> ทางสว่างเปิดโล่ง สิ่งที่ตั้งใจทำจะได้รับการยอมรับ ผู้ใหญ่หรือผู้คุมกฎจะเมตตาเทคะแนนให้แน่นอนเจ้าค่ะ`;
+          ? `เรื่องนี้ <b>มีโอกาสสำเร็จ แต่ต้องเหนื่อยกว่าที่คิดสองเท่า</b> ระวังความผิดพลาดจากเรื่องเอกสารหรือคำพูดตนเอง มีคนคอยจับจ้องอยู่ จงรอบคอบอย่าไว้ใจใครเกินร้อย`
+          : `แม่หมอฟันธงว่า <b>มีเกณฑ์ผ่านและสำเร็จ</b> ทางสว่างเปิดโล่ง สิ่งที่ตั้งใจทำจะได้รับการยอมรับ ผู้ใหญ่หรือผู้คุมกฎจะเมตตาเทคะแนนให้แน่นอนเจ้าค่ะ`;
       }
 
       // ๖. คำถามเจาะจงทั่วไป
