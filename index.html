@@ -5,12 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>สยามเทวาพยากรณ์ | ไพ่เทวศาสตร์สยามมหาจักร ๖๔ ใบ</title>
   
-  <!-- โหลดชุดภาพไพ่ทั้ง 4 ส่วน -->
-  <script src="tarot_images_part1.js"></script>
-  <script src="tarot_images_part2.js"></script>
-  <script src="tarot_images_part3.js"></script>
-  <script src="tarot_images_part4.js"></script>
-
   <!-- Google Fonts & Tailwind CDN -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -422,6 +416,8 @@
 
   </main>
 
+  <footer class="text-center text-[11px] text-slate-400 px-4 py-4">จัดทำเพื่อความบันเทิงและเป็นแนวทางทางใจเท่านั้น ไม่ควรใช้แทนคำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน</footer>
+
   <!-- ================= CARD DETAIL MODAL ================= -->
   <div id="cardDetailModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl relative">
@@ -580,7 +576,9 @@
       turns: 0
     };
 
-    let cardImages = {};
+    // ภาพไพ่แยกไฟล์ โหลดเฉพาะใบที่แสดงบนจอ
+    const cardImages = Object.fromEntries(DECK_64.map(c => [c.id, `images/${String(c.id).padStart(2, '0')}.webp`]));
+    const escapeHtml = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     let selectedCards = [];
     let currentSpreadLimit = 1;
     let isSoundEnabled = true;
@@ -634,9 +632,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      if (window.SAVED_TAROT_IMAGES && typeof window.SAVED_TAROT_IMAGES === 'object') {
-        Object.assign(cardImages, window.SAVED_TAROT_IMAGES);
-      }
       renderCodexGrid();
     });
 
@@ -831,6 +826,7 @@
       }, 350);
     }
 
+    const initialChatHtml = document.getElementById('chatHistory').innerHTML;
     function resetDivination() {
       document.getElementById('resultStep').classList.add('hidden');
       document.getElementById('worshipStep').classList.add('hidden');
@@ -838,6 +834,10 @@
       document.getElementById('intentStep').classList.remove('hidden');
       selectedCards = [];
       chatMemory = { lastTopic: null, lastNumbers: null, lastCard: null, lastLocation: null, turns: 0 };
+      document.getElementById('chatHistory').innerHTML = initialChatHtml;
+      document.getElementById('maeMorInput').value = '';
+      document.getElementById('maeMorSendBtn').disabled = false;
+      document.getElementById('askAiBtn').disabled = false;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -864,6 +864,20 @@
     // ========================================================
     // ๒. ระบบคำนวณวัน-เวลาจริง ณ วินาทีเปิดไพ่ (Real-Time Ephemeris)
     // ========================================================
+    // ข้างขึ้นข้างแรมจากตำแหน่งดวงจันทร์จริง ณ ๖ โมงเช้าเวลาไทย (อาจต่างจากปฏิทินหลวงราว ๑ วัน)
+    function getLunarDay(date) {
+      const thaiDawn = Math.floor((date.getTime() + 7 * 3600e3) / 864e5) * 864e5 - 1 * 3600e3;
+      const d = (thaiDawn - Date.UTC(2000, 0, 1, 12)) / 864e5;
+      const sin = deg => Math.sin(deg * Math.PI / 180);
+      const D = 297.8502 + 12.19074912 * d;   // ระยะเชิงมุมเฉลี่ยจันทร์-อาทิตย์
+      const M = 357.5291 + 0.98560028 * d;    // อาทิตย์
+      const Mm = 134.9634 + 13.06499295 * d;  // จันทร์
+      const e = D + 6.289 * sin(Mm) + 1.274 * sin(2 * D - Mm) + 0.658 * sin(2 * D)
+              + 0.214 * sin(2 * Mm) - 0.186 * sin(M) - 1.915 * sin(M) - 0.020 * sin(2 * M);
+      const n = Math.floor((((e % 360) + 360) % 360) / 12) + 1; // 1-30
+      return n <= 15 ? { waxing: true, day: n } : { waxing: false, day: n - 15 };
+    }
+
     function getRealTimeCelestialState() {
       const now = new Date();
       const thaiDays = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
@@ -878,8 +892,10 @@
       else if (hour >= 15 && hour < 18) currentYam = "ยามเพชรหลีก (ยาม ๔: ยามกำราบศัตรูหมู่มาร)";
       else currentYam = "ยามราตรีลับแล (ยามราหูสมิทธิ: เร้นลับ หยั่งรู้กระแสกรรม)";
 
-      const dayNumber = now.getDate();
-      const lunarPhase = dayNumber <= 15 ? `ข้างขึ้น ${dayNumber} ค่ำ (กระแสบุญกำลังพุ่งขึ้น)` : `ข้างแรม ${dayNumber - 15} ค่ำ (กระแสชำระล้างวิบากกรรม)`;
+      const lunar = getLunarDay(now);
+      const lunarPhase = lunar.waxing
+        ? `ข้างขึ้น ${lunar.day} ค่ำ (โดยประมาณ)`
+        : `ข้างแรม ${lunar.day} ค่ำ (โดยประมาณ)`;
 
       return {
         timestamp: `${hour}:${min} น.`,
@@ -972,6 +988,7 @@
       contentEl.innerHTML = '<div class="text-amber-300 text-center py-6 animate-pulse">👑 พระแม่ครูญาณสยามมหาจักรกำลังผูกดวง ดึงดาวจรสด และถอดรหัสเลขศาสตร์ชื่อ...</div>';
 
       await new Promise(r => setTimeout(r, 600));
+      if (!selectedCards.length) return; // เริ่มดูดวงใหม่ระหว่างรอ
 
       const name = document.getElementById('seekerName').value.trim() || 'เจ้าชะตา';
       const day = document.getElementById('seekerDay').value;
@@ -1012,7 +1029,7 @@
           <div class="border-b border-amber-500/20 pb-3">
             <span class="text-amber-300 font-bold text-sm sm:text-base">๑. 🌟 [ถอดรหัสบุพกรรมและเลขศาสตร์ชื่อ]</span>
             <p class="mt-1.5 text-slate-200">
-              ขอเจริญพรแด่คุณ<b>${name}</b> ผู้กำเนิดใน<b>วัน${day}</b> (กำลังวันมหาทักษา ${powerValue}) 
+              ขอเจริญพรแด่คุณ<b>${escapeHtml(name)}</b> ผู้กำเนิดใน<b>วัน${day}</b> (กำลังวันมหาทักษา ${powerValue}) 
               ถอดรหัสอักษรนามได้ผลรวมเลขศาสตร์ <b>[กำลัง ${gematria.score}: ${gematria.title}]</b> 
               วาระจิตที่สถิตขึ้นต่อหน้าบัลลังก์แก้วคือไพ่ประธาน <b>[${mainCard.name}]</b> (${isRev ? 'ทิศกลับหัว - กำลังเผชิญหน้ากับเศษวิบาก' : 'ทิศตั้งตรง - เทวบารมีส่องสว่าง'}) 
               ชี้ชัดว่าในขณะนี้ พลังธาตุ${mainCard.element}ของไพ่กำลังชะล้างความติดขัดในอดีต สิ่งที่สร้างสมไว้ทั้งความเพียรและความดีงาม กำลังจะส่งผลออกดอกออกผลในชาติตะวันนี้
@@ -1068,6 +1085,7 @@
               <p>• <b>ฟันธงคำตอบ:</b> ${finalPunch}</p>
               <p>• <b>เลขมหาทักษานำโชค:</b> วิ่งเด่น [ <b class="text-amber-300">${numbers.single}</b> ] | สองตัว [ <b class="text-amber-300">${numbers.pairs}</b> ] | สามตัว [ <b class="text-amber-300">${numbers.trios}</b> ]</p>
               <p>• <b>สีเสริมบารมี:</b> ${mainCard.luckyColor}</p>
+              <p class="text-slate-400 text-[11px]">⚠️ เลขและคำทำนายสร้างจากสูตรเพื่อความบันเทิง ไม่ได้เพิ่มโอกาสถูกรางวัล โปรดใช้วิจารณญาณและเล่นแต่พอดี</p>
             </div>
           </div>
         </div>
@@ -1092,7 +1110,7 @@
 
       const userMsgDiv = document.createElement('div');
       userMsgDiv.className = 'text-right my-2';
-      userMsgDiv.innerHTML = `<div class="inline-block bg-amber-500/20 text-amber-200 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs max-w-[85%] text-left"><b>ท่าน:</b> ${question}</div>`;
+      userMsgDiv.innerHTML = `<div class="inline-block bg-amber-500/20 text-amber-200 border border-amber-500/30 px-3.5 py-2 rounded-xl text-xs max-w-[85%] text-left"><b>ท่าน:</b> ${escapeHtml(question)}</div>`;
       chatHistory.appendChild(userMsgDiv);
       inputEl.value = '';
       chatHistory.scrollTop = chatHistory.scrollHeight;
@@ -1106,9 +1124,10 @@
 
       sendBtn.disabled = true;
 
-      await new Promise(r => setTimeout(r, 550));
-
       const mainCard = selectedCards[0];
+      await new Promise(r => setTimeout(r, 550));
+      if (selectedCards[0] !== mainCard || !mainCard) return; // เริ่มดูดวงใหม่ระหว่างรอ
+
       const isRev = mainCard.isReversed;
       const day = document.getElementById('seekerDay').value;
       const name = document.getElementById('seekerName').value.trim() || 'เจ้าชะตา';
@@ -1147,7 +1166,7 @@
         let winVerdict = "";
         if (mainCard.category === 'guru' || mainCard.id === 7 || mainCard.id === 17 || mainCard.id === 36 || mainCard.id === 55 || mainCard.id === 56 || mainCard.id === 57) {
           winVerdict = `
-            แม่หมอขอฟันธงตรงจุดว่า <b>"ดวงมีเกณฑ์รับทรัพย์ก้อนโตและมีโชคลาภลอยเด่นชัดถึง ๘๕%"</b> เจ้าค่ะ<br>
+            แม่หมอขอฟันธงตรงจุดว่า <b>"ดวงมีเกณฑ์รับทรัพย์ก้อนโตและมีโชคลาภลอยเด่นชัด"</b> เจ้าค่ะ<br>
             แต่สำหรับ <b>'รางวัลที่ ๑'</b> นั้น เป็นเรื่องของบุญบารมีเฉพาะตัวที่สั่งสมข้ามภพชาติ หากจะคว้าให้ติดมือ แนะนำให้เน้น <b>รางวัลเลขท้าย ๒ ตัว, ๓ ตัว หรือรางวัลข้างเคียง</b> จะมีโอกาสคว้าเงินสดเข้ากระเป๋าได้แน่นอนที่สุด
           `;
         } else if (isRev) {
@@ -1156,12 +1175,12 @@
           `;
         } else {
           winVerdict = `
-            กระแสโชคลาภอยู่ในเกณฑ์ <b>"มีลาภปากและโชคลาภปานกลาง (ประมาณ ๖๕%)"</b> โชคไม่ได้มาจากการฝันเสี่ยงทายเอง แต่จะมาจากคนรัก บริวาร หรือผู้มีพระคุณนำตัวเลขมาแบ่งปันให้
+            กระแสโชคลาภอยู่ในเกณฑ์ <b>"มีลาภปากและโชคลาภปานกลาง"</b> โชคไม่ได้มาจากการฝันเสี่ยงทายเอง แต่จะมาจากคนรัก บริวาร หรือผู้มีพระคุณนำตัวเลขมาแบ่งปันให้
           `;
         }
 
         replyContent = `
-          ${winVerdict}<br><br>
+          ${winVerdict}<br><span class="text-slate-400 text-[11px]">⚠️ เลขและคำทำนายสร้างจากสูตรเพื่อความบันเทิง ไม่ได้เพิ่มโอกาสถูกรางวัล โปรดใช้วิจารณญาณและเล่นแต่พอดี</span><br><br>
           🔢 <b>เลขมหาทักษากำกับดวงงวดนี้:</b><br>
           • <b>ตัววิ่งเด่น:</b> [ <b class="text-amber-300 text-sm">${numCalc.single}</b> ]<br>
           • <b>ชุดสองตัวตรง-กลับ:</b> [ <b class="text-amber-300">${numCalc.pairs}</b> ]<br>
@@ -1214,7 +1233,7 @@
 
       // ๖. คำถามเจาะจงทั่วไป
       else {
-        replyTitle = `พระญาณชี้ขาดในข้อสงสัย: "${question}"`;
+        replyTitle = `พระญาณชี้ขาดในข้อสงสัย: "${escapeHtml(question)}"`;
         replyContent = `
           เมื่อนำคำถามของท่านมาผูกเข้ากับอำนาจแห่ง <b>[${mainCard.name}]</b> (${mainCard.subtitle})<br><br>
           แม่หมอขอฟันธงตรงจุดว่า: <b>"${isRev ? 'สิ่งที่กังวลนี้มีอุปสรรคจริง แต่อย่าเพิ่งยอมแพ้ ให้เปลี่ยนวิธีแล้วจะสำเร็จ' : 'สิ่งที่ท่านกำลังตั้งใจทำนั้นมาถูกทางแล้ว เทวดากำลังเปิดทางให้ลุยต่อได้ทันที'}"</b><br>
@@ -1264,7 +1283,7 @@
         cardEl.onclick = () => openCardDetail(c.id);
 
         const imgBlock = hasImg
-          ? `<img src="${hasImg}" alt="${c.name}" class="w-full h-full object-cover">`
+          ? `<img src="${hasImg}" alt="${c.name}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
           : `
             <div class="flex flex-col items-center justify-center p-2 text-center h-full">
               <span class="text-amber-300 font-cinzel text-lg">ॐ</span>
