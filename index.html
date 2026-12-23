@@ -110,6 +110,9 @@
     .kbd-hint { display: none; } @media (hover: hover) and (pointer: fine) { .kbd-hint { display: block; } }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+    #divinationSection:not(.hidden) { display: flex; flex-direction: column; } #divinationSection > * { width: 100%; }
+    #dailyCard { order: -1; } #divinationSection:has(> #intentStep.hidden) > #dailyCard { display: none; }
+
     .shuffling { animation: shuffleDeckAnim 0.35s ease-in-out; }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -136,8 +139,11 @@
       </div>
 
       <div class="flex items-center space-x-2">
-        <button onclick="toggleCodex()" class="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition text-xs sm:text-sm flex items-center space-x-1">
-          <span>📖 ไพ่ทั้งหมด</span>
+        <button onclick="toggleCodex()" aria-label="ไพ่ทั้งหมด ๖๔ ใบ" class="px-3 min-h-[44px] py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition text-xs sm:text-sm flex items-center space-x-1">
+          <span class="whitespace-nowrap">📖 ไพ่</span>
+        </button>
+        <button onclick="toggleJournal()" class="px-3 min-h-[44px] py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition text-xs sm:text-sm" aria-label="สมุดบันทึกคำทำนาย">
+          <span class="whitespace-nowrap">📔 บันทึก</span>
         </button>
 
         <button id="soundToggleBtn" onclick="toggleSound()" class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition text-xs" title="เปิด/ปิดเสียง" aria-label="เปิด/ปิดเสียง">
@@ -154,6 +160,8 @@
     <div id="divinationSection">
       
       <!-- STEP 1: INTENT & SETUP -->
+      <section id="dailyCard" class="max-w-xl mx-auto bg-slate-900/70 border border-amber-500/20 rounded-2xl p-4 mb-4"></section>
+
       <section id="intentStep" class="max-w-xl mx-auto bg-slate-900/70 border border-amber-500/20 rounded-2xl p-5 sm:p-7 shadow-xl backdrop-blur-sm">
         <h2 class="text-xl sm:text-2xl font-bold gold-gradient-text text-center mb-5">วันนี้อยากรู้เรื่องอะไร</h2>
 
@@ -381,13 +389,25 @@
           </div>
         </div>
 
-        <div class="flex justify-center space-x-4 pt-4">
+        <div class="flex flex-wrap justify-center gap-3 pt-4">
+          <button id="shareBtn" onclick="shareReading()" class="px-6 min-h-[48px] rounded-xl border border-amber-500/50 text-amber-200 text-sm">📤 แชร์เป็นรูป</button>
           <button onclick="resetDivination()" class="px-6 py-2.5 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-yellow-400 text-slate-950 font-bold rounded-xl shadow-lg transition text-sm">
             ↺ ถามเรื่องใหม่
           </button>
         </div>
       </section>
 
+    </div>
+
+    <!-- VIEW 3: สมุดบันทึกคำทำนาย -->
+    <div id="journalSection" class="hidden max-w-xl mx-auto space-y-4">
+      <div class="flex items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
+        <h2 class="text-xl sm:text-2xl font-bold gold-gradient-text">สมุดบันทึกคำทำนาย</h2>
+        <button onclick="toggleJournal()" class="px-4 min-h-[44px] rounded-lg border border-slate-700 bg-slate-800/80 text-slate-200 text-sm">กลับ</button>
+      </div>
+      <p id="journalSummary" class="text-sm text-slate-300"></p>
+      <div id="journalList" class="space-y-3"></div>
+      <label class="flex items-center gap-3 min-h-[44px] text-sm text-slate-300"><input type="checkbox" id="journalKeep" class="w-5 h-5 accent-amber-500"> จำคำทำนายไว้ในเครื่องนี้ (ไม่ส่งไปไหน)</label>
     </div>
 
     <!-- VIEW 2: CODEX (สารานุกรม ๖๔ ใบ) -->
@@ -445,8 +465,10 @@
           </div>
 
           <div class="bg-slate-950/60 p-3 rounded-lg border border-slate-800">
-            <span class="text-amber-300/80 font-semibold block text-[11px] mb-1">🔮 ความหมายพยากรณ์:</span>
+            <span class="text-amber-300/80 font-semibold block text-[11px] mb-1">🔮 เมื่อไพ่ตั้งตรง:</span>
             <p id="modalCardMeaningUpright" class="text-slate-200"></p>
+            <span class="text-rose-300 font-semibold block text-[11px] mb-1 mt-3">🔄 เมื่อไพ่กลับหัว:</span>
+            <p id="modalCardMeaningReversed" class="text-slate-200"></p>
           </div>
 
           <div class="bg-slate-950/60 p-3 rounded-lg border border-slate-800">
@@ -618,6 +640,78 @@
       turns: 0
     };
 
+    // ความหมายเมื่อไพ่กลับหัว เรียงตามไพ่ใบที่ 1-64
+    const REVERSED = [
+      "เริ่มแล้วสะดุดเพราะยังไม่พร้อม โอกาสมีแต่ยังไม่ลงมือ กลับไปวางรากฐานและทบทวนความตั้งใจก่อน",
+      "มองเห็นสัญญาณเตือนแต่ไม่ยอมฟัง หรือเชื่อคำทำนายมากเกินไป ตรวจข้อมูลจริงก่อนตัดสินใจ",
+      "งานติดขัดเพราะทำหลายอย่างพร้อมกัน ไอเดียยังไม่ลงตัว เคลียร์อุปสรรคทีละข้อแล้วจะเดินต่อได้",
+      "ยึดของเดิมจนเปลี่ยนไม่ได้ หรือตัดขาดแรงเกินไป เลือกปล่อยเฉพาะสิ่งที่หมดประโยชน์แล้ว",
+      "แรงคุ้มกันอ่อนลงเพราะประมาทหรือละเลยหน้าที่ กลับมาดูแลเรื่องพื้นฐานและรักษาคำพูด",
+      "ให้คนอื่นจนหมดแรง หรือควบคุมเพราะเป็นห่วงเกินไป ดูแลตัวเองก่อน แล้วค่อยช่วยคนอื่น",
+      "เงินเข้าแต่รั่วไว ใช้จ่ายเพื่อหน้าตา หรือเทียบตัวเองกับคนอื่น ตั้งงบและกลับมาเห็นค่าตัวเอง",
+      "สื่อสารคลาดเคลื่อน เรียนแล้วไม่ได้ทบทวน อ่านให้ครบและตรวจงานอีกรอบก่อนส่ง",
+      "ทำดีแต่คนยังไม่เห็น หรือทิฐิบังตา ลดการพิสูจน์ตัวเอง แล้วให้ผลงานพูดแทน",
+      "อารมณ์ขึ้นลง คิดมาก เดาใจคนอื่นผิด พักก่อนแล้วค่อยถามกันตรงๆ",
+      "ใจร้อนจนพลาด หรือหมดแรงกลางทาง ลดการปะทะ พักให้พอ แล้วเลือกสู้เฉพาะเรื่องสำคัญ",
+      "คุยไม่ตรงกัน ข้อตกลงคลุมเครือ หรือพูดเกินจริง ทำเป็นลายลักษณ์อักษรและอ่านซ้ำก่อนตกลง",
+      "คำแนะนำจากผู้ใหญ่ไม่ตรงกับความจริงของคุณ หรือยึดตำราเกินไป ฟังหลายด้านแล้วคิดเอง",
+      "สุขเกินพอดีจนเงินบานปลาย หรือความรื่นรมย์กลบปัญหา เที่ยวและซื้อของแบบมีเพดาน",
+      "แบกภาระนานจนล้า งานล่าช้า แบ่งงานออกและยอมรับความช่วยเหลือ อย่ากดดันตัวเองเกินไป",
+      "หลงกับทางลัด ข้อเสนอที่ดีเกินจริง หรือนิสัยที่เลิกไม่ได้ ถอยออกมาก่อนและตรวจให้ชัด",
+      "ลาภมาช้ากว่าที่คิด หรือหวังพึ่งโชคมากเกินไป รักษาทรัพย์ที่มีและลงแรงควบคู่กัน",
+      "ใช้อำนาจแข็งเกินไป หรือแข่งขันจนเสียมิตร ชนะได้โดยไม่ต้องกดใคร",
+      "รับปากเกินกำลัง หรือซนจนงานบาน ทำทีละเรื่องและเช็กรายละเอียดให้จบ",
+      "ฐานใหญ่แต่ขยับช้า ยึดวิธีเดิม หรือขยายกิจการเร็วเกินตัว ตรวจความพร้อมก่อนเพิ่มภาระ",
+      "ศักดิ์ศรีนำหน้าเหตุผล คนรอบข้างไม่กล้าบอกความจริง เปิดใจฟังแล้วจะนำทีมได้ดีขึ้น",
+      "ระแวงจนมองทุกอย่างเป็นภัย หรือลงมือก่อนคิด แยกข้อเท็จจริงออกจากความกลัว",
+      "ติดอยู่ตรงกลางระหว่างสองฝ่าย หรือกตัญญูจนลืมชีวิตตัวเอง วางขอบเขตด้วยความเคารพ",
+      "อยากเป็นอิสระแต่ยังไม่กล้าก้าว หรือหนีปัญหาแทนที่จะแก้ เริ่มจากปล่อยเรื่องเล็กก่อน",
+      "เร็วเกินจนควบคุมไม่ได้ ระวังการเดินทางและการตัดสินใจด่วน ชะลอลงแล้วจะปลอดภัยกว่า",
+      "นิ่งจนกลายเป็นเฉยชา หรือค้ำทุกคนจนหนักเอง พูดออกมาว่าต้องการอะไร",
+      "ห่วงภาพลักษณ์มากกว่าความรู้สึก การเดินทางหรือแผนอาจล่าช้า เผื่อเวลาและเป็นตัวเองให้มากขึ้น",
+      "ช้าจนเสียจังหวะ หรือเก็บตัวเพราะกลัวเสี่ยง เริ่มจากก้าวเล็กที่รับความเสี่ยงได้ และอย่าละเลยสุขภาพ",
+      "ความยุติธรรมมาช้า ยังกลับไปที่เดิมไม่ได้ทันที อดทนกับขั้นตอนและอย่าลดมาตรฐานตัวเอง",
+      "เสียสละฝ่ายเดียว หรือเพื่อนพาไปในเรื่องที่ไม่ใช่ของเรา ช่วยได้แต่ต้องมีขอบเขต",
+      "ถูกเข้าใจผิดหรือพยายามพิสูจน์ตัวเองกับคนที่ไม่ฟัง เก็บหลักฐานไว้และไม่ต้องอธิบายกับทุกคน",
+      "เริ่มรู้ทันอัตตาของตัวเอง ความตึงเครียดคลายลงได้ ถ้ายอมรับผิดและขอโทษก่อน",
+      "ยังไม่พร้อมออกเดินทาง หรือเริ่มโดยขาดประสบการณ์ หาคนสอนและเตรียมแผนสำรอง",
+      "ความจริงเริ่มเปิดเผย คุณกำลังมองออกว่าใครไม่จริงใจ ถอยอย่างสงบและปิดช่องที่ถูกเอาเปรียบ",
+      "มั่นใจเกินไปหรือใช้เสน่ห์แก้ปัญหา ระวังความสัมพันธ์ซับซ้อน พูดให้ชัดตั้งแต่ต้น",
+      "ใช้เงินแทนความเข้าใจ หรือลงทุนกับคนที่ไม่เห็นค่า ทบทวนว่าความพยายามนี้คุ้มไหม",
+      "ความลังเลใกล้จบ คุณรู้คำตอบอยู่แล้ว เลือกทางที่รับผิดชอบได้และสื่อสารให้ทุกฝ่ายรู้",
+      "ผลงานยังไม่ถูกยอมรับ หรือเรื่องที่ร้องเรียนยังไม่คืบ เตรียมเอกสารให้ครบและรอจังหวะ",
+      "คำหวานกลบปัญหาจริง หรือพูดแล้วไม่มีใครฟัง ลดการโน้มน้าวและฟังอีกฝ่ายให้จบ",
+      "เริ่มคลายจากความรักที่ผูกมัด ถึงเวลาตั้งขอบเขต ขอความช่วยเหลือจากคนที่ไว้ใจได้ถ้ารู้สึกไม่ปลอดภัย",
+      "สิ่งที่ซ่อนไว้กำลังเปิดออก เป็นโอกาสแก้ไขก่อนลุกลาม ยอมรับความจริงและหยุดความเสี่ยงซ้ำ",
+      "มีฝีมือแต่ประเมินปัญหาต่ำไป หรือสู้คนเดียว ใช้คนที่ถนัดกว่าช่วยอีกแรง",
+      "อยากเป็นนายตัวเองแต่ยังพึ่งระบบเดิม อย่าตัดขาดทันที เตรียมเงินและแผนให้พร้อมก่อน",
+      "เสียสละจนไม่เหลือที่ให้ตัวเอง ผลที่หวังอาจไม่คุ้ม กล้าขอส่วนที่ควรได้",
+      "ทีมแตกหรือสู้ในศึกที่ไม่จำเป็น คุยเป้าหมายให้ตรงกัน การถอยเพื่อตั้งหลักไม่ใช่การแพ้",
+      "เริ่มใหม่ด้วยความโกรธหรือรีบเกินไป รวบอำนาจจนล้า วางลำดับงานและพักใจบ้าง",
+      "ยังวางคนหรือเรื่องเก่าไม่ลง ความคิดถึงไม่ผิด แต่อย่าให้หยุดชีวิตปัจจุบัน",
+      "บททดสอบใกล้ผ่านไป แต่ยังโทษตัวเองอยู่ ให้อภัยตัวเองและรับความช่วยเหลือที่เข้ามา",
+      "รู้สึกไม่เป็นธรรม หรือเลี่ยงความรับผิดชอบ ทบทวนส่วนของตัวเองและแก้ให้ถูกต้อง",
+      "ผัดวันเพราะกลัวการจบ หรือเร่งให้เรื่องจบก่อนเวลา ทำสิ่งที่ทำได้วันนี้หนึ่งอย่าง",
+      "รู้สึกว่าทำดีไม่ได้ดี หรือฐานเริ่มสั่นคลอน ความดียังไม่หายไป รักษาหลักและดูแลเรื่องบ้านให้มั่นคง",
+      "ผลผลิตไม่เป็นไปตามคาด หรือใช้จ่ายเรื่องกินอยู่มากไป เก็บสำรองไว้และลดของเหลือทิ้ง",
+      "เก็บความรู้สึกจนล้น หรือโอนอ่อนมากเกินไป ระบายกับคนที่ไว้ใจและตั้งขอบเขต",
+      "แผนเดินทางหรือขนส่งล่าช้า ตรวจสภาพรถ เอกสาร และเผื่อเวลาให้มากขึ้น",
+      "ลูกค้าเงียบ เงินหมุนช้า หรือให้เครดิตมากเกินไป ปรับสินค้าและบริการ แล้วติดตามยอดค้าง",
+      "ยิ้มแต่ข้างในเหนื่อย หรือหวังลาภลอยจนละเลยงาน พักให้พอและขอบคุณสิ่งที่มีอยู่",
+      "คนที่เคยช่วยอาจติดภาระ ต้องพึ่งตัวเองมากขึ้น วางแผนเงินให้พอใช้โดยไม่รอใคร",
+      "เริ่มสำนึกและแก้ไขเรื่องเก่าได้ ลดความอยากได้ คืนสิ่งที่ค้าง แล้วใจจะเบาขึ้น",
+      "ช่วยคนอื่นจนแบกทุกข์แทน หรือทำบุญเกินกำลัง ช่วยเท่าที่ไหวและเริ่มจากคนใกล้ตัว",
+      "ปลีกตัวจนโดดเดี่ยว หรือใจไม่สงบแม้จะพัก ลองคุยกับใครสักคน แล้วกลับมาอยู่กับลมหายใจ",
+      "วนอยู่กับปัญหาเดิม หรือฝืนกระแสที่เปลี่ยนไป สังเกตรูปแบบที่ทำซ้ำแล้วเปลี่ยนหนึ่งจุด",
+      "เป้าหมายใหญ่เกินจนกดดัน หรือถึงจุดหมายแล้วแต่ยังไม่พอใจ แบ่งเป็นขั้นและฉลองระหว่างทาง",
+      "การฟื้นตัวช้ากว่าที่คิด อย่าฝืนกลับไปเร็ว ให้เวลาพัก และพบแพทย์ถ้ามีอาการผิดปกติ",
+      "ใกล้ชนะแต่ยังติดความลังเลหรือสิ่งล่อใจ กลับมาตั้งสติ เรื่องนี้จบได้ที่การเอาชนะใจตัวเอง"
+    ];
+    const meaningOf = c => c.isReversed ? REVERSED[c.id - 1] : c.meaning;
+    // ไพ่ที่เป็นคำเตือนตั้งแต่ตั้งตรง: กลับหัวแปลว่าเริ่มคลี่คลาย
+    const WARNING = [32, 34, 37, 40, 41, 48, 58];
+    const isHard = c => WARNING.includes(c.id) !== !!c.isReversed;
+
     // ภาพไพ่แยกไฟล์ โหลดเฉพาะใบที่แสดงบนจอ
     const cardImages = Object.fromEntries(DECK_64.map(c => [c.id, `images/${String(c.id).padStart(2, '0')}.webp`]));
     const escapeHtml = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -681,6 +775,8 @@
     function switchView(view) {
       document.getElementById('divinationSection').classList.toggle('hidden', view !== 'divination');
       document.getElementById('codexSection').classList.toggle('hidden', view !== 'codex');
+      document.getElementById('journalSection').classList.toggle('hidden', view !== 'journal');
+      if (view === 'journal') renderJournal();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -800,7 +896,9 @@
       }
     }
 
-    function revealReading() {
+    function revealReading(entry = null) {
+      if (!entry) logReading();
+      openJournalId = entry ? entry.t : openJournalId;
       playSound('bell');
       document.getElementById('selectionStep').classList.add('hidden');
       document.getElementById('resultStep').classList.remove('hidden');
@@ -811,7 +909,7 @@
       const customQ = document.getElementById('seekerQuestion').value.trim();
       const topicDisplay = customQ ? `${category} ("${customQ}")` : category;
 
-      document.getElementById('readingSubheader').innerText = `ดวงชะตาของ: คุณ${name} (วัน${day}) | เรื่อง: ${topicDisplay}`;
+      document.getElementById('readingSubheader').innerText = entry ? `จากสมุดบันทึก ${journalDate(entry.t)} | เรื่อง: ${topicDisplay}` : `ดวงชะตาของ: คุณ${name} (วัน${day}) | เรื่อง: ${topicDisplay}`;
 
       const container = document.getElementById('drawnCardsContainer');
       container.innerHTML = '';
@@ -855,8 +953,8 @@
           <p class="text-xs ${c.isReversed ? 'text-rose-400 font-semibold' : 'text-slate-400'} mt-0.5">
             ${c.isReversed ? '⚠️ ทิศกลับหัว (พลังแฝง / ความท้าทาย)' : '✨ ทิศตั้งตรง (พลังสว่าง / เทวหนุนนำ)'}
           </p>
-          <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800 text-xs text-slate-300 mt-3 text-left w-full">
-            ${c.meaning}
+          <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800 text-sm text-slate-200 mt-3 text-left w-full">
+            ${meaningOf(c)}
           </div>
         `;
         container.appendChild(cardBox);
@@ -1054,8 +1152,9 @@
       // ๔. คำนวณเลขมงคล
       const numbers = calculateVedicLuckyNumbers(mainCard, day, gematria.score);
 
-      let verdictTone = isRev ? "ต้องประคองสติ ด่านทดสอบรอบด้าน" : "เทวดาเปิดทาง บุญเก่าหนุนนำ มีแนวโน้มที่ดี";
-      let finalPunch = isRev 
+      const hard = isHard(mainCard);
+      let verdictTone = hard ? "ต้องประคองสติ ด่านทดสอบรอบด้าน" : "เทวดาเปิดทาง บุญเก่าหนุนนำ มีแนวโน้มที่ดี";
+      let finalPunch = hard 
         ? `<b>อย่าเพิ่งผลีผลามทุ่มหมดหน้าตัก</b> มีคลื่นใต้น้ำที่ต้องรอเวลาสะสาง ให้ยึดความจริงใจเป็นที่ตั้ง แล้วจะแคล้วคลาดปลอดภัยในที่สุด`
         : `<b>เดินหน้าลุยได้เต็มกำลังตามสัจจะ</b> สิ่งที่หวังไว้ทั้งเรื่องทรัพย์และชื่อเสียง มีเกณฑ์สมปรารถนาในเร็ววัน`;
 
@@ -1070,6 +1169,7 @@
               <span>สรุป</span>
             </span>
             <div class="mt-2 text-slate-100 text-base space-y-1.5">
+              <p><b>ไพ่หลัก ${mainCard.name}${isRev ? ' (กลับหัว)' : ''}:</b> ${meaningOf(mainCard)}</p>
               <p><b>ช่วงนี้:</b> ${verdictTone}</p>
               <p> ${finalPunch}</p>
               <details><summary class="cursor-pointer min-h-[44px] flex items-center text-amber-300 text-sm">ดูเลขและสีนำโชค ▾</summary>
@@ -1109,7 +1209,7 @@
             <span class="text-amber-300 font-bold text-sm sm:text-base">🔍 เรื่อง${category}</span>
             <p class="mt-1.5 text-slate-200">
               ${customQ ? `สำหรับเจตนาที่ท่านตั้งจิตถามว่า <i>"${escapeHtml(customQ)}"</i> นั้น : ` : ''}
-              ตามเนื้อแท้ของ <b>${mainCard.name}</b> ปรากฏว่า <i>${mainCard.meaning}</i> 
+              ตามเนื้อแท้ของ <b>${mainCard.name}</b> ปรากฏว่า <i>${meaningOf(mainCard)}</i> 
               ${supportCards.length > 0 ? `<br><br>ร่วมด้วยไพ่หนุนนำคือ ${supportCards.map(c => `<b>[${c.name}]</b>`).join(', ')} ช่วยยืนยันว่าปัญหาที่แบกรับไว้จะคลี่คลาย มีผู้ใหญ่หรือสิ่งศักดิ์สิทธิ์คอยแอบช่วยอยู่เบื้องหลัง` : ''}
             </p>
           </div>
@@ -1375,6 +1475,7 @@
       document.getElementById('modalCardSubtitle').innerText = card.subtitle;
       document.getElementById('modalCardLore').innerText = card.lore;
       document.getElementById('modalCardMeaningUpright').innerText = card.meaning;
+      document.getElementById('modalCardMeaningReversed').innerText = REVERSED[card.id - 1];
       document.getElementById('modalCardMantra').innerText = card.mantra;
 
       const visualEl = document.getElementById('modalCardVisual');
@@ -1409,11 +1510,18 @@
       set(v) { try { localStorage.setItem('siamSeeker', JSON.stringify(v)); } catch (e) {} }
     };
     let toastTimer = null;
-    function toast(text) {
+    function toast(text, undo) {
       byId('toast').textContent = text;
+      byId('toast').style.pointerEvents = undo ? 'auto' : '';
+      if (undo) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = 'เลิกทำ'; b.style.cssText = 'font-weight:700;margin-left:14px;min-height:36px;color:#92400e';
+        b.onclick = () => { undo(); byId('toast').classList.remove('show'); byId('toast').style.pointerEvents = ''; };
+        byId('toast').append(b);
+      }
       byId('toast').classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => byId('toast').classList.remove('show'), 2500);
+      toastTimer = setTimeout(() => { byId('toast').classList.remove('show'); byId('toast').style.pointerEvents = ''; }, undo ? 6000 : 2500);
     }
     const chipHtml = (text, attr = '') => `<button type="button" ${attr} class="chip px-4 min-h-[44px] rounded-full border border-amber-500/40 bg-amber-500/5 text-amber-100 text-sm transition hover:border-amber-400">${text}</button>`;
 
@@ -1444,6 +1552,8 @@
       showSpread();
       pickCategory(QUESTIONS[s.cat] ? s.cat : 'ภาพรวมชะตาชีวิต');
       if (byId('seekerDay').value) showWho(true);
+      initJournal();
+      renderDaily();
 
       byId('catChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickCategory(b.dataset.cat); });
       byId('questionChips').addEventListener('click', e => {
@@ -1496,6 +1606,7 @@
       const shown = id => !byId(id).classList.contains('hidden');
       if (e.key === 'Escape') {
         if (shown('cardDetailModal')) closeCardDetailModal();
+        else if (shown('journalSection')) toggleJournal();
         else if (shown('selectionStep')) cancelSelection();
         else if (shown('worshipStep')) cancelWorship();
         return;
@@ -1507,6 +1618,158 @@
       else if (e.key === 'Enter' && shown('selectionStep') && !byId('revealBtn').disabled && !e.target.closest('button')) revealReading();
       else if (e.code === 'Slash' && shown('resultStep')) { e.preventDefault(); byId('maeMorInput').focus(); }
     });
+
+    // ========================================================
+    // สมุดบันทึก ไพ่ประจำวัน และรูปแชร์ (เก็บในเครื่องเท่านั้น)
+    // ========================================================
+    const jsonStore = (key, fallback) => ({
+      get() { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (e) { return fallback; } },
+      set(v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { toast('บันทึกไม่ได้ พื้นที่ในเครื่องอาจเต็ม'); return false; } }
+    });
+    const journalStore = jsonStore('siamJournal', []), dailyStore = jsonStore('siamDaily', []), keepStore = jsonStore('siamJournalKeep', true);
+    const journalAll = () => { const v = journalStore.get(); return Array.isArray(v) ? v.filter(x => x && x.t && Array.isArray(x.c) && x.c.every(p => Array.isArray(p) && DECK_64[p[0] - 1])) : []; };
+    const cardFrom = ([id, rev]) => ({ ...DECK_64[id - 1], isReversed: !!rev });
+    const cardLabel = c => c.name + (c.isReversed ? ' (กลับหัว)' : '');
+    const journalDate = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const CAT_NAME = { "ภาพรวมชะตาชีวิต": "✨ ภาพรวม", "การเงินและโชคลาภ": "💰 เงิน", "การงานและการลงทุน": "💼 งาน", "ความรักและคู่ครอง": "❤️ รัก", "สุขภาพและเคราะห์กรรม": "🩺 สุขภาพ" };
+    const RATE = { y: 'ตรง', p: 'บางส่วน', n: 'ไม่ตรง' };
+    let openJournalId = null;
+
+    // เก็บเฉพาะเรื่อง คำถาม และเลขไพ่ ไม่เก็บชื่อและวันเกิด
+    function logReading() {
+      openJournalId = null;
+      if (!keepStore.get()) return;
+      const row = { t: Date.now(), cat: byId('seekerCategory').value, q: byId('seekerQuestion').value.trim(), n: currentSpreadLimit, c: selectedCards.map(c => [c.id, c.isReversed ? 1 : 0]) };
+      if (journalStore.set([row, ...journalAll()].slice(0, 100))) openJournalId = row.t;
+    }
+    function toggleJournal() { switchView(byId('journalSection').classList.contains('hidden') ? 'journal' : 'divination'); }
+
+    function renderJournal() {
+      const all = journalAll(), rated = all.filter(x => RATE[x.r]);
+      byId('journalKeep').checked = !!keepStore.get();
+      byId('journalSummary').textContent = !all.length ? 'ยังไม่มีบันทึก เปิดไพ่ครั้งต่อไปแล้วจะเก็บไว้ให้ที่นี่'
+        : `เปิดไพ่ไว้ ${all.length} ครั้ง` + (rated.length ? ` · ย้อนดูแล้วตรง ${rated.filter(x => x.r === 'y').length} จาก ${rated.length} ครั้งที่ประเมิน` : ' · กลับมาบอกได้ว่าตรงไหม');
+      byId('journalList').innerHTML = all.map(x => {
+        const cards = x.c.map(cardFrom);
+        return `<article class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4" data-id="${x.t}">
+          <div class="flex gap-3">
+            <img src="${cardImages[cards[0].id]}" alt="" loading="lazy" class="w-16 rounded-lg self-start ${cards[0].isReversed ? 'card-reversed-img' : ''}">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs text-slate-400">${journalDate(x.t)} · ${CAT_NAME[x.cat] || 'ภาพรวม'} · ${thaiNum(x.c.length)} ใบ</p>
+              <p class="text-base text-amber-100 font-semibold">${escapeHtml(x.q || cardLabel(cards[0]))}</p>
+              <p class="text-sm text-slate-300">${cards.slice(0, 3).map(cardLabel).join(' · ')}${cards.length > 3 ? ` และอีก ${cards.length - 3} ใบ` : ''}</p>
+            </div>
+          </div>
+          <input type="text" data-note value="${escapeHtml(x.note || '')}" maxlength="200" placeholder="จดว่าเกิดอะไรขึ้นจริง" aria-label="บันทึกเพิ่มเติม" class="w-full mt-3 bg-slate-950/80 border border-slate-700 focus:border-amber-400 rounded-lg px-3 min-h-[46px] text-base text-slate-100 outline-none">
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            ${Object.entries(RATE).map(([k, v]) => `<button type="button" data-rate="${k}" aria-pressed="${x.r === k}" class="chip px-4 min-h-[44px] rounded-full border border-amber-500/40 bg-amber-500/5 text-amber-100 text-sm">${v}</button>`).join('')}
+          </div>
+          <div class="flex justify-between">
+            <button type="button" data-open class="min-h-[44px] text-amber-300 text-sm">อ่านคำทำนายอีกครั้ง</button>
+            <button type="button" data-del class="px-2 min-h-[44px] text-slate-400 text-sm">ลบ</button>
+          </div>
+        </article>`;
+      }).join('');
+    }
+    function openReading(entry) {
+      selectedCards = entry.c.map(cardFrom);
+      currentSpreadLimit = entry.c.length;
+      if (QUESTIONS[entry.cat]) pickCategory(entry.cat);
+      byId('seekerQuestion').value = entry.q || '';
+      ['intentStep', 'worshipStep', 'selectionStep'].forEach(id => byId(id).classList.add('hidden'));
+      byId('chatHistory').innerHTML = initialChatHtml;
+      switchView('divination');
+      revealReading(entry);
+    }
+    function initJournal() {
+      byId('journalKeep').addEventListener('change', e => { keepStore.set(e.target.checked); toast(e.target.checked ? 'จะจำคำทำนายครั้งต่อไป' : 'หยุดจำแล้ว ของเดิมยังอยู่'); });
+      const update = (id, patch) => journalStore.set(journalAll().map(x => x.t === id ? { ...x, ...patch } : x));
+      byId('journalList').addEventListener('change', e => { if (e.target.matches('[data-note]')) { update(+e.target.closest('article').dataset.id, { note: e.target.value.trim() }); toast('จดไว้แล้ว'); } });
+      byId('journalList').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const id = +b.closest('article').dataset.id, all = journalAll(), entry = all.find(x => x.t === id);
+        if (!entry) return;
+        if (b.dataset.rate) { update(id, { r: entry.r === b.dataset.rate ? '' : b.dataset.rate }); renderJournal(); }
+        else if ('open' in b.dataset) openReading(entry);
+        else if ('del' in b.dataset) { journalStore.set(all.filter(x => x.t !== id)); renderJournal(); toast('ลบแล้ว', () => { journalStore.set(all); renderJournal(); }); }
+      });
+    }
+
+    // ไพ่ประจำวัน: วันละใบ เปิดแล้วเป็นใบเดิมจนถึงเที่ยงคืน
+    const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const DAILY_DO = { 'ไฟ': 'ลงมือทำเรื่องที่ค้างไว้หนึ่งอย่างให้จบ', 'น้ำ': 'ถามไถ่ความรู้สึกของคนใกล้ตัวสักคน', 'ลม': 'เขียนหรือพูดเรื่องที่คิดอยู่ให้ชัด', 'ดิน': 'จัดของหรือเรื่องเงินให้เป็นระเบียบ 10 นาที', 'ทอง': 'ขอบคุณและให้เครดิตคนที่ช่วยคุณ', 'โลหะ': 'ตัดสิ่งที่ไม่จำเป็นออกหนึ่งอย่าง' };
+    function renderDaily() {
+      const list = dailyStore.get(), log = Array.isArray(list) ? list.filter(x => x && DECK_64[x.id - 1]) : [];
+      const now = log.find(x => x.d === dayKey()), box = byId('dailyCard');
+      if (!now) {
+        box.innerHTML = `<div class="flex items-center gap-4"><div class="w-14 tarot-card-ratio rounded-md card-back-pattern shrink-0"></div>
+          <div class="flex-1"><p class="font-semibold text-amber-100">ไพ่ประจำวันนี้</p><p class="text-sm text-slate-300">นึกถึงวันนี้ แล้วเปิดหนึ่งใบ</p></div>
+          <button type="button" id="dailyOpen" class="px-5 min-h-[48px] rounded-xl bg-amber-500 text-slate-950 font-bold text-sm shrink-0">เปิดไพ่</button></div>`;
+        byId('dailyOpen').onclick = () => {
+          const last = log[0] && log[0].id, pool = DECK_64.filter(c => c.id !== last), c = pool[Math.floor(Math.random() * pool.length)];
+          dailyStore.set([{ d: dayKey(), id: c.id, r: Math.random() < 0.25 ? 1 : 0 }, ...log].slice(0, 60));
+          playSound('bell'); renderDaily();
+        };
+        return;
+      }
+      const c = cardFrom([now.id, now.r]), week = log.filter(x => x !== now).slice(0, 6);
+      box.innerHTML = `<div class="flex gap-4"><button type="button" class="w-20 shrink-0 self-start" onclick="openCardDetail(${c.id})" aria-label="ดูรายละเอียด ${c.name}"><img src="${cardImages[c.id]}" alt="${c.name}" class="w-full rounded-lg border border-amber-500/40 ${c.isReversed ? 'card-reversed-img' : ''}"></button>
+        <div class="min-w-0"><p class="text-xs text-slate-400">ไพ่ประจำวันนี้</p><p class="font-semibold text-amber-100">${cardLabel(c)}</p>
+        <p class="text-sm text-slate-200 mt-1">${meaningOf(c)}</p><p class="text-sm text-amber-200 mt-2">วันนี้ลอง: ${DAILY_DO[c.element] || DAILY_DO['ดิน']}</p></div></div>
+        ${week.length ? `<details class="mt-2"><summary class="cursor-pointer min-h-[44px] flex items-center text-sm text-slate-300">ไพ่วันก่อนๆ ▾</summary><div class="flex gap-3 overflow-x-auto pb-2">${week.map(x => { const k = cardFrom([x.id, x.r]); return `<button type="button" onclick="openCardDetail(${k.id})" class="w-16 shrink-0 text-xs text-slate-300"><img src="${cardImages[k.id]}" alt="${k.name}" loading="lazy" class="w-full rounded ${k.isReversed ? 'card-reversed-img' : ''}">${new Date(x.d + 'T12:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</button>`; }).join('')}</div></details>` : ''}`;
+    }
+    // เปิดแอปค้างข้ามวันให้ขึ้นใบใหม่
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDaily(); });
+
+    // รูปแชร์ 1080x1350 ไม่มีชื่อ วันเกิด และคำถาม
+    async function drawReading(cards, category) {
+      const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d'), F = "'Krub', 'Sarabun', sans-serif";
+      try { await Promise.all([document.fonts.load(`700 48px 'Krub'`, 'ก'), document.fonts.load(`400 32px 'Krub'`, 'ก')]); } catch (e) {}
+      const imgs = await Promise.all(cards.map(c => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = cardImages[c.id]; })));
+      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a1405'); bg.addColorStop(.35, '#0b1120'); bg.addColorStop(1, '#060b14');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(212,175,55,.6)'; g.lineWidth = 3; g.strokeRect(26, 26, W - 52, H - 52);
+      g.textAlign = 'center';
+      const text = (t, y, size, color, weight = 400) => { do { g.font = `${weight} ${size}px ${F}`; size -= 2; } while (g.measureText(t).width > W - 140 && size > 18); g.fillStyle = color; g.fillText(t, W / 2, y); };
+      text('สยามเทวาพยากรณ์', 104, 52, '#fbbf24', 700);
+      text(`${(CAT_NAME[category] || 'ภาพรวม').replace(/^\S+ /, 'เรื่อง')} · ${new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })}`, 156, 30, '#cbd5e1');
+      // ตัดคำไทยด้วย Intl.Segmenter ถ้ามี
+      const words = t => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('th', { granularity: 'word' }).segment(t)].map(s => s.segment) : t.split(/(?<= )/);
+      const wrap = (t, x, y, max, size, lh, lines) => { g.font = `400 ${size}px ${F}`; let line = '', n = 0; for (const w of words(t)) { if (g.measureText(line + w).width > max && line) { if (++n === lines) { g.fillText(line.trim() + '…', x, y); return; } g.fillText(line.trim(), x, y); y += lh; line = w; } else line += w; } g.fillText(line.trim(), x, y); };
+      const card = (i, x, y, w) => { const h = w * 1.5, im = imgs[i]; g.save(); g.translate(x + w / 2, y + h / 2); if (cards[i].isReversed) g.rotate(Math.PI);
+        if (im) { const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, -w / 2, -h / 2, w, h); } else { g.fillStyle = '#1e293b'; g.fillRect(-w / 2, -h / 2, w, h); }
+        g.strokeStyle = 'rgba(212,175,55,.8)'; g.strokeRect(-w / 2, -h / 2, w, h); g.restore(); return h; };
+      const n = cards.length;
+      if (n === 1) {
+        card(0, (W - 480) / 2, 200, 480); text(cardLabel(cards[0]), 990, 46, '#fde68a', 700);
+        g.fillStyle = '#e2e8f0'; wrap(meaningOf(cards[0]), W / 2, 1050, 860, 34, 50, 4);
+      } else {
+        const cols = n === 12 ? 4 : n === 5 ? 5 : 3, gap = 24, w = n === 12 ? 178 : (W - 140 - gap * (cols - 1)) / cols, left = (W - w * cols - gap * (cols - 1)) / 2, rowH = w * 1.5 + 58;
+        cards.forEach((c, i) => { const x = left + (i % cols) * (w + gap), y = 200 + Math.floor(i / cols) * rowH; const h = card(i, x, y, w); g.fillStyle = '#fde68a'; let s = 25; do { g.font = `700 ${s}px ${F}`; s--; } while (g.measureText(c.name).width > w + 14 && s > 11); g.fillText(c.name, x + w / 2, y + h + 34); });
+        if (n < 12) { const y0 = 200 + rowH + 40; g.textAlign = 'left'; const step = n === 3 ? 180 : 128;
+          cards.forEach((c, i) => { g.fillStyle = '#fbbf24'; g.font = `700 29px ${F}`; g.fillText(`${thaiNum(i + 1)}. ${cardLabel(c)}`, 74, y0 + i * step + 20); g.fillStyle = '#e2e8f0'; wrap(meaningOf(c), 74, y0 + i * step + 60, W - 148, 26, 38, n === 3 ? 3 : 2); }); g.textAlign = 'center'; }
+      }
+      text(location.host.includes('github.io') ? location.host + location.pathname.replace(/index\.html$/, '') : 'สยามเทวาพยากรณ์', H - 74, 26, '#94a3b8');
+      text('เพื่อความบันเทิงและเป็นแนวทางทางใจ', H - 42, 22, '#64748b');
+      return cv;
+    }
+    async function shareReading() {
+      const btn = byId('shareBtn'), cards = selectedCards.slice();
+      if (!cards.length || btn.disabled) return;
+      btn.disabled = true; btn.textContent = 'กำลังทำรูป…';
+      try {
+        const cv = await drawReading(cards, byId('seekerCategory').value);
+        const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9));
+        const file = new File([blob], 'siam-tarot.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+        }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500); toast('บันทึกรูปแล้ว');
+      } catch (e) { console.error(e); toast('ทำรูปไม่สำเร็จ ลองอีกครั้ง'); }
+      finally { btn.disabled = false; btn.textContent = '📤 แชร์เป็นรูป'; }
+    }
 
     function closeCardDetailModal() {
       document.getElementById('cardDetailModal').classList.add('hidden');

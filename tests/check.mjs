@@ -19,4 +19,10 @@ DAYS.forEach((n, d) => {
 const sum = s => [...s].reduce((a, c) => a + (V[c] || 0), 0);
 eq('สมชาย', sum('สมชาย'), 23);
 eq('สำเนียงงาม', sum('สำเนียงงาม'), 40);
+// ไพ่ทุกใบต้องมีความหมายกลับหัวของตัวเอง
+const cards = [...html.slice(html.indexOf('const DECK_64'), html.indexOf('const YAM_DAY')).matchAll(/\{ id: (\d+),.*? meaning: "([^"]+)"/g)];
+const rev = JSON.parse(html.match(/const REVERSED = (\[[\s\S]*?\n    \]);/)[1]);
+eq('จำนวนไพ่', cards.length, 64);
+eq('ความหมายกลับหัวไม่ซ้ำกัน', new Set(rev).size, 64);
+eq('ไม่ซ้ำกับความหมายตั้งตรง', cards.filter(c => rev[c[1] - 1] === c[2]).length, 0);
 process.exit(bad ? 1 : 0);
